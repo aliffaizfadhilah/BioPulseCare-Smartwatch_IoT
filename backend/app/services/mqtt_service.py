@@ -211,6 +211,7 @@ class MQTTService:
         )
         self._thread: threading.Thread | None = None
         self._last_vital_alert_ts: dict[str, float] = {}
+        self._last_time_sync_ts: dict[str, float] = {}
 
     @property
     def is_connected(self) -> bool:
@@ -403,6 +404,7 @@ class MQTTService:
         if channel == "heartbeat":
             updated_dev = db.record_heartbeat(data)
             self._emit_ws("device_status", {"device": updated_dev})
+            self._maybe_sync_device_time(device_id)
             return updated_dev
 
         if channel == "status":
@@ -410,6 +412,8 @@ class MQTTService:
             reason = str(data.get("reason") or ("lwt" if raw_status == "offline" else "mqtt_connect"))
             updated_dev, changed = db.update_device_status(device_id, raw_status, reason=reason)
             self._emit_ws("device_status", {"device": updated_dev})
+            if raw_status == "online":
+                self._maybe_sync_device_time(device_id, force=True)
             if changed:
                 if raw_status == "offline":
                     self._trigger_alert(
@@ -499,6 +503,17 @@ class MQTTService:
         )
         self._emit_ws("alert", {"alert": alert_record})
         return alert_record
+
+    def _maybe_sync_device_time(self, device_id: str, force: bool = False) -> None:
+        """Kirim waktu real-time server (epoch UTC) ke ESP32 via MQTT agar jam OLED selalu akurat
+        meskipun port UDP NTP (123) diblokir oleh hotspot/router."""
+        now = time.time()
+        if not force and (now - self._last_time_sync_ts.get(device_id, 0.0) < 60.0):
+            return
+        topic = f"{settings.mqtt_topic_prefix}/{device_id}/command"
+        payload = json.dumps({"device_id": device_id, "command": "sync_time", "epoch": int(now)})
+        if self._client.publish(topic, payload, retain=False):
+            self._last_time_sync_ts[device_id] = now
 
     def publish_command(self, device_id: str, command: str, duration_ms: int = 3000) -> dict[str, Any]:
         clean_id = validate_device_id(device_id)
