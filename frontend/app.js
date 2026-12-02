@@ -149,7 +149,7 @@
       const td = document.createElement("td");
       td.colSpan = 5;
       td.className = "py-6 text-center text-on-surface-variant";
-      td.textContent = "Tidak ada event dalam 3 hari terakhir yang sesuai dengan filter pencarian.";
+      td.textContent = "Belum ada kejadian.";
       tr.appendChild(td);
       tbody.appendChild(tr);
       return;
@@ -240,7 +240,7 @@
       const td = document.createElement("td");
       td.colSpan = 6;
       td.className = "py-6 text-center text-on-surface-variant";
-      td.textContent = "Belum ada riwayat detak jantung & kadar oksigen dalam 3 hari terakhir.";
+      td.textContent = "Belum ada riwayat.";
       tr.appendChild(td);
       tbody.appendChild(tr);
       return;
@@ -321,7 +321,7 @@
       } else {
         stBadge.className =
           "inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#dcfce7] text-[#15803d] text-[12px] font-semibold";
-        stBadge.textContent = "Stabil & Normal";
+        stBadge.textContent = "Stabil";
       }
       tdStatus.appendChild(stBadge);
 
@@ -357,12 +357,12 @@
         statusPill.className =
           "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fee2e2] text-[#b91a24]";
         statusDot.className = "w-2 h-2 rounded-full bg-tertiary";
-        statusText.textContent = "Peringatan Awal Aktif";
+        statusText.textContent = "Perlu Dicek";
       } else {
         statusPill.className =
           "inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-container";
         statusDot.className = "w-2 h-2 rounded-full bg-secondary";
-        statusText.textContent = "Kondisi Sehat & Aman";
+        statusText.textContent = "Kondisi Aman";
       }
     }
 
@@ -370,30 +370,25 @@
     if (headline) {
       if (isOffline) {
         headline.textContent =
-          "Perangkat BioPulse Care terdeteksi offline. Silakan periksa koneksi gelang dan kondisi Ayah secara langsung.";
+          "Gelang tidak terhubung. Mohon cek kondisi Ayah langsung.";
       } else if (device.sos_active) {
         headline.textContent =
-          "Peringatan Awal: Tombol Darurat SOS ditekan pada gelang Ayah! Segera lakukan pengecekan.";
+          "Ayah menekan tombol SOS. Segera cek kondisi Ayah.";
       } else if (device.fall_candidate) {
         headline.textContent =
-          "Peringatan Awal: Terdeteksi indikasi / dugaan jatuh dari sensor gerak MPU6050!";
+          "Ayah kemungkinan terjatuh. Segera cek kondisi Ayah.";
       } else {
         headline.textContent =
-          "Alhamdulillah, kondisi Ayah hari ini terpantau sehat dan beristirahat nyaman.";
+          "Kondisi Ayah terpantau aman.";
       }
     }
 
     const batEl = el("hero-battery");
-    if (batEl) batEl.textContent = "Baterai Gelang " + (device.battery_pct ?? 88) + "%";
+    if (batEl) batEl.textContent = "Baterai " + (device.battery_pct ?? 88) + "%";
 
     const connEl = el("hero-conn-text");
     if (connEl) {
-      connEl.textContent = isOffline ? "Gelang Terputus (Offline)" : "Gelang Terhubung";
-    }
-
-    const btnSimOffline = el("btn-sim-offline");
-    if (btnSimOffline) {
-      btnSimOffline.textContent = isOffline ? "Pulihkan Online" : "Uji Offline LWT";
+      connEl.textContent = isOffline ? "Gelang Offline" : "Gelang Terhubung";
     }
 
     const resetBtn = el("btn-reset-alarm");
@@ -415,15 +410,15 @@
     const badgeBpmText = el("badge-bpm-text");
     if (badgeBpmText) {
       if (isOffline) {
-        badgeBpmText.textContent = "Menunggu Koneksi";
+        badgeBpmText.textContent = "Menunggu gelang";
       } else if (curBpm > 0 && curBpm < 50) {
-        badgeBpmText.textContent = "Indikasi BPM Rendah (<50)";
+        badgeBpmText.textContent = "Rendah";
       } else if (curBpm > 115) {
-        badgeBpmText.textContent = "Indikasi BPM Tinggi (>115)";
+        badgeBpmText.textContent = "Tinggi";
       } else if (!device.finger_detected) {
-        badgeBpmText.textContent = "Tempelkan Jari (Estimasi Terakhir)";
+        badgeBpmText.textContent = "Jari belum menempel";
       } else {
-        badgeBpmText.textContent = "Normal & Tenang";
+        badgeBpmText.textContent = "Normal";
       }
     }
 
@@ -432,11 +427,11 @@
     const badgeSpo2Text = el("badge-spo2-text");
     if (badgeSpo2Text) {
       if (isOffline) {
-        badgeSpo2Text.textContent = "Menunggu Koneksi";
+        badgeSpo2Text.textContent = "Menunggu gelang";
       } else if (curSpo2 > 0 && curSpo2 < 94) {
-        badgeSpo2Text.textContent = "Indikasi SpO2 Rendah (<94%)";
+        badgeSpo2Text.textContent = "Rendah";
       } else {
-        badgeSpo2Text.textContent = "Saturasi Optimal";
+        badgeSpo2Text.textContent = "Baik";
       }
     }
 
@@ -447,22 +442,22 @@
         valPosture.textContent = "--";
         valPosture.className =
           "font-metric-numeral text-headline-lg text-on-surface-variant font-bold block leading-tight";
-        subPosture.textContent = "Menunggu Sinyal Sensor";
+        subPosture.textContent = "Menunggu gelang";
       } else if (device.sos_active) {
         valPosture.textContent = "SOS Aktif";
         valPosture.className =
           "font-metric-numeral text-headline-lg text-tertiary font-bold block leading-tight";
-        subPosture.textContent = "Tombol darurat ditekan >=2 detik";
+        subPosture.textContent = "Tombol SOS ditekan";
       } else if (device.fall_candidate) {
         valPosture.textContent = "Dugaan Jatuh";
         valPosture.className =
           "font-metric-numeral text-headline-lg text-tertiary font-bold block leading-tight";
-        subPosture.textContent = "Lonjakan percepatan " + (device.last_accel_mag ?? 22.5) + " m/s²";
+        subPosture.textContent = "Gerakan keras terdeteksi";
       } else {
         valPosture.textContent = "Aman";
         valPosture.className =
           "font-metric-numeral text-headline-lg text-secondary font-bold block leading-tight";
-        subPosture.textContent = "Tidak Terdeteksi Jatuh";
+        subPosture.textContent = "Tidak ada jatuh";
       }
     }
 
@@ -491,23 +486,23 @@
       }
       if (trendPill) {
         trendPill.textContent = isOffline
-          ? "Di-reset (Perangkat Offline)"
-          : "Sesi Baru (Menunggu Data)";
+          ? "Offline"
+          : "Menunggu data";
         trendPill.className =
           "font-label-sm text-label-sm text-on-surface-variant font-medium ml-2 px-2.5 py-0.5 rounded-full bg-surface-container-high";
       }
       if (emptyOverlay && emptyText) {
         emptyOverlay.classList.remove("hidden");
         emptyText.textContent = isOffline
-          ? "Grafik tren di-reset karena perangkat sedang offline."
-          : "Grafik tren telah di-reset setelah offline. Menunggu kiriman data baru dari gelang...";
+          ? "Gelang offline"
+          : "Menunggu data dari gelang";
       }
       if (startLabel) startLabel.textContent = "--:--";
-      if (nowLabel) nowLabel.textContent = "Sekarang (--:--)" ;
+      if (nowLabel) nowLabel.textContent = "--:--";
     } else {
       if (emptyOverlay) emptyOverlay.classList.add("hidden");
       if (trendPill) {
-        trendPill.textContent = "Stabil & Normal";
+        trendPill.textContent = "Stabil";
         trendPill.className =
           "font-label-sm text-label-sm text-secondary font-medium ml-2 px-2.5 py-0.5 rounded-full bg-secondary-fixed/30";
       }
@@ -537,10 +532,10 @@
         dotEnd.setAttribute("cy", String(last.y));
       }
       if (startLabel && series[0].time_wib) {
-        startLabel.textContent = "Mulai (" + series[0].time_wib + " WIB)";
+        startLabel.textContent = series[0].time_wib + " WIB";
       }
       if (nowLabel && series[series.length - 1].time_wib) {
-        nowLabel.textContent = "Terakhir (" + series[series.length - 1].time_wib + " WIB)";
+        nowLabel.textContent = series[series.length - 1].time_wib + " WIB";
       }
     }
   }
@@ -682,28 +677,6 @@
       });
     }
 
-    const btnTgTest = el("btn-telegram-test");
-    if (btnTgTest) {
-      btnTgTest.addEventListener("click", async () => {
-        try {
-          const res = await fetch("/api/notifications/test", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ device_id: DEVICE_ID }),
-          });
-          if (res.ok) {
-            const data = await res.json();
-            showToast("Bot Telegram: " + data.notification.status_label);
-            refreshDashboard();
-          } else {
-            showToast("Tunggu beberapa saat sebelum mengirim uji Telegram lagi.");
-          }
-        } catch {
-          showToast("Gagal menghubungi endpoint uji Telegram.");
-        }
-      });
-    }
-
     const searchInput = el("input-search-event");
     if (searchInput) {
       searchInput.addEventListener("input", (e) => {
@@ -717,22 +690,6 @@
       catSelect.addEventListener("change", (e) => {
         currentCategory = e.target.value || "Semua Event";
         refreshDashboard();
-      });
-    }
-
-    const btnSimTel = el("btn-sim-telemetry");
-    if (btnSimTel) btnSimTel.addEventListener("click", () => triggerSimulation("telemetry"));
-
-    const btnSimFall = el("btn-sim-fall");
-    if (btnSimFall) btnSimFall.addEventListener("click", () => triggerSimulation("fall"));
-
-    const btnSimSos = el("btn-sim-sos");
-    if (btnSimSos) btnSimSos.addEventListener("click", () => triggerSimulation("sos"));
-
-    const btnSimOff = el("btn-sim-offline");
-    if (btnSimOff) {
-      btnSimOff.addEventListener("click", () => {
-        triggerSimulation(currentDeviceStatus === "online" ? "offline" : "online");
       });
     }
 

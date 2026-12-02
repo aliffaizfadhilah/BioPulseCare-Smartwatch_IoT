@@ -82,7 +82,9 @@ def verify_password_scrypt(password: str, stored_hash: str) -> bool:
         return False
 
 
-def get_security_headers(origin: str | None, allowed_origins: list[str]) -> dict[str, str]:
+def get_security_headers(
+    origin: str | None, allowed_origins: list[str], request_host: str | None = None
+) -> dict[str, str]:
     """Return mandatory HTTP security headers and strict CORS headers."""
     headers = {
         "X-Content-Type-Options": "nosniff",
@@ -96,11 +98,16 @@ def get_security_headers(origin: str | None, allowed_origins: list[str]) -> dict
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             "font-src 'self' https://fonts.gstatic.com; "
             "img-src 'self' data: https://lh3.googleusercontent.com; "
-            "connect-src 'self' ws://127.0.0.1:* ws://localhost:* http://127.0.0.1:* http://localhost:*; "
+            "connect-src 'self' ws: wss:; "
             "frame-ancestors 'none'; object-src 'none';"
         ),
     }
-    if origin and origin in allowed_origins:
+    same_host_origin = bool(
+        origin
+        and request_host
+        and origin in (f"http://{request_host}", f"https://{request_host}")
+    )
+    if origin and (origin in allowed_origins or same_host_origin):
         headers["Access-Control-Allow-Origin"] = origin
         headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-CSRF-Token"

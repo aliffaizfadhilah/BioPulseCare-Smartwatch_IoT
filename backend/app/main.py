@@ -1,3 +1,4 @@
+import argparse
 import base64
 import hashlib
 import json
@@ -367,7 +368,8 @@ class BioPulseHTTPRequestHandler(BaseHTTPRequestHandler):
     def _send_json(self, status_code: int, data: dict[str, Any]) -> None:
         body = json.dumps(data).encode("utf-8")
         origin = self.headers.get("Origin")
-        sec_headers = get_security_headers(origin, settings.cors_allowed_origins)
+        req_host = self.headers.get("Host")
+        sec_headers = get_security_headers(origin, settings.cors_allowed_origins, req_host)
 
         self.send_response(status_code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -379,7 +381,8 @@ class BioPulseHTTPRequestHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self) -> None:
         origin = self.headers.get("Origin")
-        sec_headers = get_security_headers(origin, settings.cors_allowed_origins)
+        req_host = self.headers.get("Host")
+        sec_headers = get_security_headers(origin, settings.cors_allowed_origins, req_host)
         self.send_response(HTTPStatus.NO_CONTENT)
         self.send_header("Content-Length", "0")
         for k, v in sec_headers.items():
@@ -520,8 +523,23 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
 
 
-def run_server(host: str | None = None, port: int | None = None) -> None:
-    bind_host = host or settings.app_host
+def _detect_lan_ip() -> str:
+    """Best-effort detection of the local LAN IPv4 address for Android/mobile access."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.connect(("10.255.255.255", 1))
+        ip = sock.getsockname()[0]
+        if ip and not ip.startswith("127."):
+            return ip
+    except OSError:
+        pass
+    finally:
+        sock.close()
+    return "127.0.0.1"
+
+
+def run_server(host: str | None = None, port: int | None = None, lan: bool = False) -> None:
+    bind_host = "0.0.0.0" if lan else (host or settings.app_host)
     start_port = port or settings.app_port
     server: ReusableThreadingHTTPServer | None = None
     bound_port = start_port
@@ -543,12 +561,17 @@ def run_server(host: str | None = None, port: int | None = None) -> None:
     mqtt_service.start()
     watchdog_service.start()
     logger.info(
-        "BioPulse Care Server aktif! Buka di browser: http://%s:%d (WebSocket: ws://%s:%d/ws/dashboard)",
-        bind_host,
+        "BioPulse Care Server aktif! Buka di laptop: http://127.0.0.1:%d (WebSocket: ws://127.0.0.1:%d/ws/dashboard)",
         bound_port,
-        bind_host,
         bound_port,
     )
+    if bind_host == "0.0.0.0":
+        lan_ip = _detect_lan_ip()
+        logger.info(
+            "Mode LAN aktif — Akses dari Android (1 Wi-Fi/Hotspot): http://%s:%d",
+            lan_ip,
+            bound_port,
+        )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -560,4 +583,13 @@ def run_server(host: str | None = None, port: int | None = None) -> None:
 
 
 if __name__ == "__main__":
-    run_server()
+    parser = argparse.ArgumentParser(description="BioPulse Care Backend Server")
+    parser.add_argument("--host", default=None, help="Bind host (default dari APP_HOST/.env)")
+    parser.add_argument("--port", type=int, default=None, help="Port HTTP/WebSocket")
+    parser.add_argument(
+        "--lan",
+        action="store_true",
+        help="Buka akses jaringan lokal (0.0.0.0) agar bisa dibuka dari Android dalam 1 Wi-Fi/Hotspot",
+    )
+    args = parser.parse_args()
+    run_server(host=args.host, port=args.port, lan=args.lan)

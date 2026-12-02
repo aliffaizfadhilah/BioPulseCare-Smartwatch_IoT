@@ -1,0 +1,10 @@
+{
+  "name": "BioPulse Care",
+  "short_name": "BioPulse",
+  "description": "Pemantauan Detak Jantung, SpO2, dan Deteksi Jatuh Lansia",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f7fc",
+  "theme_color": "#006591",
+  "orientation": "portrait-primary"
+}
